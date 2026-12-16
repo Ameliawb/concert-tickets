@@ -1,0 +1,94 @@
+# Concert tickets on an allowance
+
+An AI agent shops for two concert tickets from a wish list. It can only spend
+through a [Basis Theory Agentic Payments](https://developers.basistheory.com/docs/guides/agentic/overview)
+allowance: $300, good until Friday at 6pm. The agent never sees a card number.
+Each time it wants to pay, it asks Basis Theory for a one-time credential for an
+exact amount at a named seller, and Basis Theory says yes or no.
+
+![Claude starts down the wish list and the first purchase is refused](docs/1-agent-shops.jpg)
+
+A full run, start to finish:
+
+![The agent is refused, skips a sold-out show, buys its third choice, and two stress tests are refused](docs/demo.gif)
+
+| Step | What the agent tries | Result |
+|---|---|---|
+| 1 | Two Meshuggah tickets, $320 | Refused: `ALLOWANCE_AMOUNT_EXCEEDED` |
+| 2 | St. Vincent at the Met | Sold out, nothing spent |
+| 3 | Two Deftones tickets, $244 | Approved, $56 left |
+| 4 | One more Meshuggah ticket, $160 | Refused: `ALLOWANCE_AMOUNT_EXCEEDED` |
+| 5 | A $35 ticket after the deadline | Refused: `ALLOWANCE_EXPIRED` |
+
+The limit and the deadline are enforced by Basis Theory, not by the agent.
+
+Steps 1 to 3 are the agent doing its job. Steps 4 and 5 are stress tests: the
+app forces a purchase the agent was never asked to make, to show the allowance
+holds even if the agent misbehaves.
+
+![The third choice is approved, then two stress tests are refused](docs/2-approved-and-stress-tests.jpg)
+
+## The agent
+
+With an Anthropic API key, Claude is the agent. It gets three tools: list the
+wish list, check tickets, and request payment. It is never told the spending
+limit and never sees a card number. It finds out a purchase is too expensive
+the same way a person would: the payment is refused.
+
+Without an Anthropic key, the agent follows a fixed script in the same order.
+
+## Run it
+
+Needs Node 20.6 or later. No packages to install.
+
+1. In a Basis Theory **test** tenant, create a private application.
+2. Copy `.env.example` to `.env` and paste the key after `BT_PRIVATE_KEY=`.
+   To use Claude as the agent, also paste an Anthropic key after `ANTHROPIC_API_KEY=`.
+3. Start it, then open http://localhost:3000
+
+   ```
+   node --env-file=.env server.js
+   ```
+
+   (`npm start` does the same thing. On Windows PowerShell, `npm` may be blocked
+   by the script execution policy; the `node` command above always works.)
+
+## How it is put together
+
+- `shows.js`: the wish list and the task.
+- `agent.js`: the agent, in two versions: Claude with tools, and a fixed script.
+- `basisTheory.js`: the four API calls (register card, create allowance, approve, mint credential).
+- `server.js`: a small web server with no dependencies.
+- `public/index.html`: the page, including the tile dithering.
+
+## The look
+
+The page borrows from the first Macintosh: window frames with pinstriped title
+bars, hard shadows, a menu bar, and 1-bit pixel art. The wish-list tiles are
+drawn in code and then run through Atkinson dithering, the method used on the
+original Mac. The color comes from a custom palette of purples, pinks and blues.
+
+To use your own pictures for the tiles, add `meshuggah.jpg`, `st-vincent.jpg`
+and `deftones.jpg` to `public/images/` and the page will dither them the same
+way. Only add images you have the right to publish, and credit them here.
+
+## Test mode only
+
+Everything runs against `api.test.basistheory.com`, where each rail is a mock
+provider. No real card is charged and no tickets are bought. The customer's
+passkey approval is replaced by the test-only `submit_passkey` shortcut; in
+production the customer approves in their own browser.
+
+Prices are all-in per ticket as listed on December 15, 2026, and resale prices
+change daily.
+
+## How I built this
+
+I used Claude as my coding agent. I chose the story, the stack and the design,
+and tested it on my own machine against a Basis Theory test tenant; Claude wrote
+the implementation and tests from that direction.
+
+## Tests
+
+`node --test` checks the demo's own logic against a stand-in that follows the
+documented rules. It does not call Basis Theory.

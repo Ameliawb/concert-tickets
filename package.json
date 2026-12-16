@@ -1,0 +1,12 @@
+{
+  "name": "concert-tickets",
+  "version": "1.0.0",
+  "description": "An AI agent buys concert tickets on a Basis Theory allowance",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node --env-file=.env server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20.6" }
+}
