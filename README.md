@@ -37,6 +37,52 @@ the same way a person would: the payment is refused.
 
 Without an Anthropic key, the agent follows a fixed script in the same order.
 
+## What happens when you click
+
+Claude asks, the server calls, Basis Theory decides. Claude never talks to
+Basis Theory and never holds a key or a card.
+
+```mermaid
+sequenceDiagram
+    participant You
+    participant Server as This app's server
+    participant Claude
+    participant BT as Basis Theory
+    You->>Server: Grant the allowance
+    Server->>BT: Store test card, register it, create $300 allowance, approve
+    You->>Server: Send your agent
+    Server->>Claude: The task and three tools
+    Claude->>Server: request_payment(meshuggah, 2 tickets)
+    Server->>BT: One-time card for $320 at SeatGeek?
+    BT-->>Server: Refused, ALLOWANCE_AMOUNT_EXCEEDED
+    Server-->>Claude: refused
+    Claude->>Server: request_payment(deftones, 2 tickets)
+    Server->>BT: One-time card for $244 at NightOut?
+    BT-->>Server: Approved, one-time card
+    Server-->>Claude: approved
+```
+
+**"Grant the allowance" makes four calls to Basis Theory:**
+
+1. `POST /tokens` stores the test card and returns a token.
+2. `POST /agentic/payment-methods` registers that token for agent use.
+3. `POST /agentic/allowances` creates the allowance: $300, with a deadline.
+4. `POST /agentic/allowances/{id}/verify` approves it. In production this is the
+   cardholder's passkey in their own browser. Test tenants accept a shortcut.
+
+**"Send your agent" goes like this:**
+
+1. The server sends Claude the task and three tools.
+2. Claude decides to request payment for a show.
+3. The server, not Claude, calls `POST /agentic/allowances/{id}/credentials`
+   with the exact amount and the seller.
+4. Basis Theory answers with a one-time card, or refuses with a code such as
+   `ALLOWANCE_AMOUNT_EXCEEDED` or `ALLOWANCE_EXPIRED`.
+5. The server tells Claude only "approved" or "refused". The one-time card stays
+   on the server.
+
+All four Basis Theory calls live in `basisTheory.js`.
+
 ## Run it
 
 Needs Node 20.6 or later. No packages to install.
