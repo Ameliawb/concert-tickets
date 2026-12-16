@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concert tickets on an allowance</title>
+<style>
+  :root {
+    --bg: #191B1C; --panel: #180529; --panel-2: #2D1127; --line: #C9A7F2;
+    --ink: #EDEFF0; --muted: #C2C9CC; --dim: #9BA3A8;
+    --purple: #AD72EB; --purple-soft: #C9A7F2; --purple-deep: #69289F; --shadow: #3E1561;
+    --blue: #7499E0; --blue-bg: #13306B; --blue-ink: #DEE7F7;
+    --pink: #DC80C6; --pink-bg: #59284F; --pink-ink: #F9EEF6;
+    --tan: #E5B480; --tan-bg: #42301C; --tan-ink: #F4E2D0;
+    --mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+
+  /* Menu bar */
+  .menubar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 22px; height: 30px; padding: 0 16px; background: var(--ink); color: var(--bg); font: 600 13px var(--mono); border-bottom: 2px solid var(--bg); box-shadow: 0 2px 0 var(--purple-deep); }
+  .menubar .mark { width: 14px; height: 14px; background: repeating-conic-gradient(var(--bg) 0% 25%, var(--purple-deep) 0% 50%) 0 0 / 4px 4px; }
+  .menubar .right { margin-left: auto; display: flex; gap: 18px; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+  .top { padding-top: 28px; }
+  h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.01em; }
+  .top p { margin: 0; color: var(--muted); max-width: 64ch; }
+  main.wrap { display: grid; grid-template-columns: 360px 1fr; gap: 30px; padding-top: 38px; padding-bottom: 34px; }
+  @media (max-width: 860px) { main.wrap { grid-template-columns: 1fr; } }
+  .stack { display: grid; gap: 30px; align-content: start; }
+
+  /* Windows */
+  .window { background: var(--panel); border: 1px solid var(--line); box-shadow: 6px 6px 0 var(--shadow); }
+  .titlebar { display: flex; align-items: center; gap: 10px; height: 26px; padding: 0 8px; border-bottom: 1px solid var(--line);
+    background: repeating-linear-gradient(to bottom, var(--panel) 0 2px, #69289F 2px 3px); }
+  .titlebar .box { width: 12px; height: 12px; border: 1px solid var(--line); background: var(--panel); flex: none; }
+  .titlebar h2 { margin: 0 auto; padding: 0 10px; background: var(--panel); font: 600 12px/26px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+  .titlebar .box.ghost { visibility: hidden; }
+  .content { padding: 18px; }
+
+  .amountrow { display: flex; align-items: center; gap: 14px; }
+  #cash { width: 80px; height: 64px; image-rendering: pixelated; flex: none; }
+  .amount { font: 700 44px/1.1 var(--mono); }
+  .meter { height: 16px; border: 1px solid var(--line); background: var(--bg); margin: 14px 0 10px; }
+  .meter div { height: 100%; width: 0; transition: width .6s steps(8);
+    background: repeating-conic-gradient(var(--pink) 0% 25%, var(--purple-deep) 0% 50%) 0 0 / 4px 4px; }
+  .row { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; }
+  .row b { color: var(--ink); font-family: var(--mono); font-weight: 600; }
+
+  .controls { display: grid; gap: 12px; margin-top: 18px; }
+  button { font: inherit; font-weight: 600; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--ink); background: var(--purple-deep); color: #fff; cursor: pointer; text-align: left; box-shadow: 3px 3px 0 var(--shadow); }
+  button:hover:not(:disabled) { background: #933BDD; }
+  button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: none; }
+  button.secondary { background: var(--panel); border-color: var(--line); color: var(--ink); }
+  button.secondary:hover:not(:disabled) { background: var(--shadow); }
+  button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  button small { display: block; font-weight: 400; color: #E6D9F9; }
+  button.secondary small { color: var(--muted); }
+
+  /* Wish list */
+  ol.wish { margin: 0; padding: 0; list-style: none; counter-reset: wish; display: grid; gap: 16px; }
+  ol.wish li { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: start; counter-increment: wish; }
+  ol.wish .name::before { content: counter(wish) ". "; color: var(--tan); font-family: var(--mono); }
+  ol.wish small { display: block; color: var(--muted); margin-top: 2px; }
+  .tile { width: 96px; height: 96px; border: 1px solid var(--line); box-shadow: 3px 3px 0 var(--shadow);
+    background: linear-gradient(135deg, var(--pink), var(--purple) 55%, var(--blue)); }
+  .tile canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  ol.wish li:hover .tile canvas { mix-blend-mode: multiply; }
+
+  /* Log */
+  #log { display: grid; gap: 12px; }
+  .event { display: grid; grid-template-columns: 22px 1fr; gap: 12px; border: 1px solid #595F61; padding: 12px 14px; background: var(--bg); animation: redraw .28s steps(4) both; }
+  @keyframes redraw { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  @media (prefers-reduced-motion: reduce) { .event { animation: none; } .meter div { transition: none; } }
+  .event svg { width: 22px; height: 22px; margin-top: 2px; shape-rendering: crispEdges; }
+  .event.approved { border-color: var(--blue); box-shadow: 0 0 26px rgba(116, 153, 224, .38); }
+  .event.refused { border-color: var(--pink); }
+  .event.skipped { border-color: var(--tan); }
+  .event.note { border-color: var(--purple); }
+  .event.fairy { grid-template-columns: 96px 1fr; align-items: center; border-color: var(--purple-soft); background: var(--panel); box-shadow: 4px 4px 0 var(--shadow); }
+  .event.fairy canvas { width: 96px; height: 104px; image-rendering: pixelated; }
+  .event.fairy .bubble { position: relative; border: 1px solid var(--ink); background: var(--bg); padding: 10px 14px; font: 600 16px var(--mono); color: var(--ink); }
+  .event.fairy .bubble::before { content: ""; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; margin-top: -6px; background: var(--bg); border-left: 1px solid var(--ink); border-bottom: 1px solid var(--ink); transform: rotate(45deg); }
+  .event.says { border-style: dashed; border-color: var(--purple-deep); background: transparent; }
+  .approved svg { fill: var(--blue); } .refused svg { fill: var(--pink); } .skipped svg { fill: var(--tan); }
+  .note svg { fill: var(--purple); } .says svg { fill: var(--purple-soft); }
+  .event .head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .event strong { font-size: 17px; }
+  .badge { font: 700 12px var(--mono); letter-spacing: .04em; padding: 3px 9px; white-space: nowrap; border: 1px solid; }
+  .approved .badge { color: var(--blue-ink); background: var(--blue-bg); border-color: var(--blue); }
+  .refused .badge { color: var(--pink-ink); background: var(--pink-bg); border-color: var(--pink); }
+  .skipped .badge { color: var(--tan-ink); background: var(--tan-bg); border-color: var(--tan); }
+  .event p { margin: 6px 0 0; color: var(--muted); }
+  .says p { margin: 0; color: var(--ink); }
+  .says .who { font: 12px var(--mono); color: var(--purple-soft); display: block; margin-bottom: 2px; }
+  code { font: 13px var(--mono); background: var(--panel-2); border: 1px solid var(--pink-bg); padding: 1px 6px; color: var(--pink-ink); }
+  .empty { color: var(--dim); margin: 0; }
+  footer.wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding-bottom: 40px; color: var(--dim); font-size: 14px; }
+  footer .sig { font-family: var(--mono); color: var(--purple-soft); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="menubar" aria-hidden="true">
+  <span class="mark"></span><span>Allowance</span><span>Agent</span><span>Wish List</span>
+  <span class="right"><span id="agent">agent: …</span><span id="clock"></span></span>
+</div>
+
+<div class="wrap top">
+  <h1>Concert tickets on an allowance</h1>
+  <p>Send your AI agent to buy you concert tickets. It can only spend through a Basis Theory allowance: a fixed amount, with a deadline. It never sees your card.</p>
+</div>
+
+<main class="wrap">
+  <div class="stack">
+    <section class="window">
+      <div class="titlebar"><span class="box"></span><h2>The allowance</h2><span class="box ghost"></span></div>
+      <div class="content">
+        <div class="amountrow">
+          <canvas id="cash" width="40" height="32" role="img" aria-label="A stack of bills"></canvas>
+          <div class="amount" id="available">$300.00</div>
+        </div>
+        <div class="row"><span>left to spend</span><span>limit <b id="limit">$300.00</b></span></div>
+        <div class="meter"><div id="bar"></div></div>
+        <div class="row"><span>spent <b id="spent">$0.00</b></span><span id="status">not granted yet</span></div>
+        <div class="row" style="margin-top:6px"><span>good until</span><b id="deadline">Friday, 6:00 PM</b></div>
+        <div class="controls">
+          <button id="grant">1. Grant the allowance<small>Give your agent $300 on a test card</small></button>
+          <button id="shop" disabled>2. Send your agent<small>It works down your wish list for tickets</small></button>
+          <button id="overspend" class="secondary" disabled>3. Stress test: spend more<small>Force one extra ticket nobody asked for</small></button>
+          <button id="fast-forward" class="secondary" disabled>4. Stress test: miss the deadline<small>Takes about 10 seconds</small></button>
+          <button id="reset" class="secondary">Begin again</button>
+        </div>
+      </div>
+    </section>
+    <section class="window">
+      <div class="titlebar"><span class="box"></span><h2>Wish list, in order</h2><span class="box ghost"></span></div>
+      <div class="content"><ol class="wish" id="wish"></ol></div>
+    </section>
+  </div>
+
+  <section class="window" style="align-self:start">
+    <div class="titlebar"><span class="box"></span><h2>Lore</h2><span class="box ghost"></span></div>
+    <div class="content"><div id="log"><p class="empty">Nothing yet. Grant the allowance to get your concert tickets.</p></div></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>Runs against a Basis Theory test tenant. No real card is charged and no tickets are bought. Prices are all-in per ticket as listed on December 15, 2026.</span>
+  <span class="sig">▚ Amelia Winger-Bearskin, 2026</span>
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const usd = (n) => "$" + Number(n).toFixed(2);
+const buttons = ["grant", "shop", "overspend", "fast-forward"];
+let limit = 300;
+
+// ---------------------------------------------------------------------------
+// 1-bit drawing. Tiles use Atkinson dithering, the method used on the original
+// Macintosh. If public/images/<show id>.jpg (or .png) exists it is the source.
+// Otherwise a symbol is drawn for the show.
+// ---------------------------------------------------------------------------
+const TILE = 64;
+
+function atkinson(context, size) {
+  const image = context.getImageData(0, 0, size, size);
+  const d = image.data;
+  const gray = new Float32Array(size * size);
+  for (let i = 0; i < gray.length; i++) {
+    gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  }
+  const spread = [[1, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [0, 2]];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      const on = gray[i] > 127;
+      const error = (gray[i] - (on ? 255 : 0)) / 8;
+      for (const [dx, dy] of spread) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && nx < size && ny < size) gray[ny * size + nx] += error;
+      }
+      d.set(on ? [237, 239, 240, 255] : [25, 27, 28, 255], i * 4);
+    }
+  }
+  context.putImageData(image, 0, 0);
+}
+
+function backdrop(c, inner, outer) {
+  const g = c.createRadialGradient(32, 30, 4, 32, 32, 46);
+  g.addColorStop(0, inner);
+  g.addColorStop(1, outer);
+  c.fillStyle = g;
+  c.fillRect(0, 0, TILE, TILE);
+}
+
+const SYMBOLS = {
+  // A coiled snake.
+  meshuggah(c) {
+    backdrop(c, "#5a5a5a", "#0a0a0a");
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    const body = () => {
+      c.beginPath();
+      c.moveTo(50, 54);
+      c.bezierCurveTo(8, 60, 6, 40, 30, 38);
+      c.bezierCurveTo(58, 36, 58, 20, 34, 20);
+      c.bezierCurveTo(20, 20, 16, 12, 26, 9);
+    };
+    c.strokeStyle = "#111"; c.lineWidth = 13; body(); c.stroke();
+    c.strokeStyle = "#e9e9e9"; c.lineWidth = 9; body(); c.stroke();
+    c.strokeStyle = "#6a6a6a"; c.lineWidth = 3; c.setLineDash([2, 5]); body(); c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = "#f4f4f4";
+    c.beginPath(); c.ellipse(30, 8, 8, 5.5, -0.25, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#000"; c.fillRect(31, 6, 2, 2);
+    c.strokeStyle = "#f4f4f4"; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(38, 8); c.lineTo(44, 6); c.moveTo(41, 7); c.lineTo(45, 10); c.stroke();
+  },
+  // A cross wound with a grapevine.
+  "st-vincent"(c) {
+    backdrop(c, "#4c4c4c", "#080808");
+    const g = c.createLinearGradient(22, 0, 44, 0);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#9a9a9a");
+    c.fillStyle = g;
+    c.fillRect(27, 5, 10, 55);
+    c.fillRect(13, 19, 38, 10);
+    c.strokeStyle = "#101010"; c.lineWidth = 2.4; c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(25, 58); c.bezierCurveTo(44, 50, 20, 44, 40, 36); c.bezierCurveTo(22, 30, 46, 22, 30, 12);
+    c.stroke();
+    c.fillStyle = "#151515";
+    for (const [x, y, r] of [[21, 49, -0.6], [43, 42, 0.6], [23, 34, -0.5]]) {
+      c.beginPath(); c.ellipse(x, y, 5, 2.8, r, 0, Math.PI * 2); c.fill();
+    }
+    const grapes = (ox, oy) => {
+      [[0, 0], [5, 0], [10, 0], [2.5, 4.5], [7.5, 4.5], [5, 9]].forEach(([x, y]) => {
+        const s = c.createRadialGradient(ox + x - 1, oy + y - 1, 0.5, ox + x, oy + y, 3.2);
+        s.addColorStop(0, "#ffffff"); s.addColorStop(1, "#3a3a3a");
+        c.fillStyle = s;
+        c.beginPath(); c.arc(ox + x, oy + y, 3, 0, Math.PI * 2); c.fill();
+      });
+    };
+    grapes(42, 31);
+    grapes(10, 31);
+  },
+  // A moth.
+  deftones(c) {
+    backdrop(c, "#6a6a6a", "#060606");
+    const wing = (flip) => {
+      c.save();
+      c.translate(32, 30); c.scale(flip, 1);
+      const g = c.createLinearGradient(0, 0, 28, 0);
+      g.addColorStop(0, "#bdbdbd"); g.addColorStop(1, "#ffffff");
+      c.fillStyle = g;
+      c.beginPath(); c.moveTo(2, -2); c.bezierCurveTo(10, -26, 30, -22, 28, -6); c.bezierCurveTo(27, 2, 12, 6, 2, 2); c.fill();
+      c.beginPath(); c.moveTo(2, 3); c.bezierCurveTo(14, 6, 24, 12, 20, 22); c.bezierCurveTo(14, 28, 5, 18, 2, 8); c.fill();
+      c.fillStyle = "#141414";
+      c.beginPath(); c.arc(18, -10, 4, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(13, 14, 2.6, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = "#3c3c3c"; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(3, -1); c.lineTo(25, -14); c.moveTo(3, 0); c.lineTo(26, -5); c.stroke();
+      c.restore();
+    };
+    wing(1); wing(-1);
+    c.fillStyle = "#0c0c0c";
+    c.beginPath(); c.ellipse(32, 32, 3.4, 13, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#e0e0e0"; c.fillRect(31, 24, 2, 2); c.fillRect(31, 30, 2, 2); c.fillRect(31, 36, 2, 2);
+    c.strokeStyle = "#f0f0f0"; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(31, 19); c.quadraticCurveTo(26, 10, 22, 9); c.moveTo(33, 19); c.quadraticCurveTo(38, 10, 42, 9); c.stroke();
+  },
+};
+
+function drawPattern(c, id) {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const image = c.createImageData(TILE, TILE);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const u = x / TILE - 0.5, v = y / TILE - 0.5;
+      const shade = 128 + 110 * Math.sin(Math.hypot(u, v) * (20 + (h % 30)) + (h % 7));
+      image.data.set([shade, shade, shade, 255], (y * TILE + x) * 4);
+    }
+  }
+  c.putImageData(image, 0, 0);
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+async function paintTile(canvas, id) {
+  const c = canvas.getContext("2d", { willReadFrequently: true });
+  let img = null;
+  for (const ext of ["jpg", "png"]) {
+    try { img = await loadImage(`images/${id}.${ext}`); break; } catch {}
+  }
+  if (img) {
+    const scale = Math.max(TILE / img.width, TILE / img.height);
+    const w = img.width * scale, h = img.height * scale;
+    c.drawImage(img, (TILE - w) / 2, (TILE - h) / 2, w, h);
+  } else if (SYMBOLS[id]) {
+    SYMBOLS[id](c);
+  } else {
+    drawPattern(c, id);
+  }
+  atkinson(c, TILE);
+}
+
+// A small stack of bills that turns slowly. One bill per $100 left.
+const DOLLAR = ["..#..", ".####", "#.#..", ".###.", "..#.#", "####.", "..#.."];
+const cash = { bills: 3, frame: 0 };
+function drawCash() {
+  const canvas = $("cash");
+  const c = canvas.getContext("2d");
+  const ink = "#94E854", dark = "#132407", shade = "#5F9834";
+  c.clearRect(0, 0, 40, 32);
+  const turn = Math.cos((cash.frame / 32) * Math.PI * 2);
+  const half = Math.max(1, Math.round(15 * Math.abs(turn)));
+  for (let i = 0; i < cash.bills; i++) {
+    const top = 16 - (cash.bills - 1) * 2 + (cash.bills - 1 - i) * 4 - 7;
+    const isTop = i === cash.bills - 1;
+    c.fillStyle = isTop ? ink : shade;
+    c.fillRect(20 - half, top, half * 2, 14);
+    c.fillStyle = dark;
+    c.fillRect(20 - half + 1, top + 1, Math.max(0, half * 2 - 2), 12);
+    if (!isTop || half < 6) continue;
+    c.fillStyle = ink;
+    if (turn > 0) {
+      DOLLAR.forEach((row, y) => [...row].forEach((cell, x) => {
+        if (cell === "#") c.fillRect(18 + x, top + 3 + y, 1, 1);
+      }));
+      if (half > 11) { c.fillRect(20 - half + 3, top + 3, 2, 2); c.fillRect(20 + half - 5, top + 9, 2, 2); }
+    } else {
+      c.fillRect(20 - half + 3, top + 3, half * 2 - 6, 1);
+      c.fillRect(20 - half + 3, top + 10, half * 2 - 6, 1);
+      c.fillRect(19, top + 5, 2, 4);
+    }
+  }
+}
+function setBills(available) {
+  cash.bills = available <= 0 ? 0 : Math.max(1, Math.ceil(available / 100));
+  drawCash();
+}
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!calm) setInterval(() => { cash.frame = (cash.frame + 1) % 32; drawCash(); }, 125);
+
+// The concert fairy: a small pixel sprite, hovering, with star-spiked hair.
+const FAIRY = [
+  "...........HH...........",
+  ".....H.....HH.....H.....",
+  "..T...HH..HHHH..HH......",
+  ".......HHHHHHHHHH....t..",
+  "...HHHHHHHHHHHHHHHHHH...",
+  ".......HHSSSSSSHH.......",
+  "......HHSSESSESSHH......",
+  ".....HH.SSESSESS.HH.....",
+  "....H...SSSMMSSS...H....",
+  ".W.......SSSSSS.......W.",
+  ".WW...t...SSSS.......WW.",
+  ".WwW.....JJJJJJ.....WwW.",
+  ".WwwW...SJJJJJJS...WwwW.",
+  "..WwwW..S.SSSS.S..WwwW..",
+  "...WwwWWS.jjjj.SWWwwW...",
+  "...WwwW.JJJJJJJJ.WwwW...",
+  "..WwwW...LL..LL...WwwW..",
+  "..WwW....LL..LL....WwW..",
+  "..WW.....BB..BB.....WW..",
+  ".T.......BB..BB.......t.",
+  ".........BB.BB..........",
+  "..........B.B...........",
+  "....t..............T....",
+  ".......T.......t........",
+];
+const FAIRY_COLORS = {
+  H: "#DC80C6", S: "#F4E2D0", E: "#191B1C", M: "#BA5BA5", W: "#DEE7F7", w: "#7499E0",
+  J: "#AD72EB", j: "#69289F", T: "#E5B480", L: "#F4E2D0", B: "#C2C9CC",
+};
+function drawFairy(canvas, flap) {
+  const c = canvas.getContext("2d");
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  FAIRY.forEach((row, y) => [...row].forEach((cell, x) => {
+    if (cell === ".") return;
+    if (cell === "T" || cell === "t") {
+      if ((cell === "T") === flap) { c.fillStyle = "#F4E2D0"; c.fillRect(x, y + 1, 1, 1); }
+      return;
+    }
+    const wing = cell === "W" || cell === "w";
+    c.fillStyle = FAIRY_COLORS[cell];
+    c.fillRect(x, y + 1 + (wing && flap ? -1 : 0) + (flap ? 0 : 1), 1, 1);
+  }));
+}
+function addFairy(message) {
+  const log = $("log");
+  if (log.querySelector(".empty")) log.innerHTML = "";
+  const el = document.createElement("div");
+  el.className = "event fairy";
+  const canvas = document.createElement("canvas");
+  canvas.width = 24;
+  canvas.height = 26;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "A small punk fairy with star-spiked hair, hovering among sparkles");
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.textContent = message;
+  el.append(canvas, bubble);
+  log.append(el);
+  let flap = false;
+  drawFairy(canvas, flap);
+  if (!calm) setInterval(() => drawFairy(canvas, (flap = !flap)), 420);
+}
+
+// Small pixel icons for the log, drawn from 8x8 bitmaps.
+const ICONS = {
+  approved: ["........", ".......#", "......##", "#....##.", "##..##..", ".####...", "..##....", "........"],
+  refused:  ["##....##", "###..###", ".######.", "..####..", "..####..", ".######.", "###..###", "##....##"],
+  skipped:  ["..####..", ".#....#.", "#......#", "#.####.#", "#.####.#", "#......#", ".#....#.", "..####.."],
+  note:     ["...##...", "...##...", "...##...", "...##...", "...##...", "........", "...##...", "...##..."],
+  says:     [".######.", "#......#", "#.#..#.#", "#......#", "#......#", ".####.#.", "....##..", "....#..."],
+};
+function icon(kind) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 8 8");
+  svg.setAttribute("aria-hidden", "true");
+  (ICONS[kind] || ICONS.note).forEach((row, y) => [...row].forEach((cell, x) => {
+    if (cell !== "#") return;
+    const r = document.createElementNS(ns, "rect");
+    r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", 1); r.setAttribute("height", 1);
+    svg.append(r);
+  }));
+  return svg;
+}
+
+// ---------------------------------------------------------------------------
+// The log and the allowance panel
+// ---------------------------------------------------------------------------
+function addEvent({ kind, title, badge, body, code, who }) {
+  const log = $("log");
+  if (log.querySelector(".empty")) log.innerHTML = "";
+  const el = document.createElement("div");
+  el.className = "event " + kind;
+  const main = document.createElement("div");
+  if (title) {
+    const head = document.createElement("div");
+    head.className = "head";
+    const strong = document.createElement("strong");
+    strong.textContent = title;
+    head.append(strong);
+    if (badge) {
+      const b = document.createElement("span");
+      b.className = "badge";
+      b.textContent = badge;
+      head.append(b);
+    }
+    main.append(head);
+  }
+  const p = document.createElement("p");
+  if (who) {
+    const w = document.createElement("span");
+    w.className = "who";
+    w.textContent = who;
+    p.append(w);
+  }
+  p.append(body + " ");
+  if (code) {
+    const c = document.createElement("code");
+    c.textContent = code;
+    p.append(c);
+  }
+  main.append(p);
+  el.append(icon(kind), main);
+  log.append(el);
+  el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function showBalance(data) {
+  if (data.available === undefined) return;
+  $("available").textContent = usd(data.available);
+  setBills(data.available);
+  $("spent").textContent = usd(data.spent);
+  $("bar").style.width = Math.min(100, (data.spent / limit) * 100) + "%";
+  if (data.expiresAt) {
+    $("deadline").textContent = new Date(data.expiresAt).toLocaleString([], {
+      weekday: "long", hour: "numeric", minute: "2-digit", second: "2-digit",
+    });
+  }
+}
+
+function showAttempt(event) {
+  if (event.outcome === "says") {
+    addEvent({ kind: "says", who: "agent says", body: event.message });
+    return;
+  }
+  const labels = { approved: "APPROVED", refused: "REFUSED", skipped: "NOT AVAILABLE" };
+  const asked = event.outcome === "skipped"
+    ? "The agent asked about tickets."
+    : `The agent asked for ${usd(event.amount)} at ${event.seller}.`;
+  addEvent({
+    kind: event.outcome,
+    title: event.title,
+    badge: labels[event.outcome],
+    body: `${asked} ${event.message}`,
+    code: event.code,
+  });
+}
+
+async function call(path, method = "POST") {
+  const response = await fetch(path, { method });
+  const data = await response.json();
+  if (!response.ok) {
+    addEvent({ kind: "refused", title: "Something went wrong", badge: "ERROR", body: data.error, code: data.code });
+    throw new Error(data.error);
+  }
+  return data;
+}
+
+async function run(path, after) {
+  const before = buttons.map((b) => $(b).disabled);
+  buttons.forEach((b) => ($(b).disabled = true));
+  try {
+    const data = await call(path);
+    (data.events || []).forEach(showAttempt);
+    showBalance(data);
+    after(data);
+  } catch {
+    buttons.forEach((b, i) => ($(b).disabled = before[i]));
+  }
+}
+
+$("grant").onclick = () => run("/api/grant", (data) => {
+  $("status").textContent = "approved";
+  addFairy("Let's get you to the show.");
+  addEvent({ kind: "note", title: "Allowance granted", body: `You approved up to ${usd(limit)} on a test card. The agent gets no card number, only the right to ask.`, code: data.allowanceId });
+  $("shop").disabled = false;
+});
+$("shop").onclick = () => run("/api/shop", () => {
+  $("overspend").disabled = false;
+  $("fast-forward").disabled = false;
+});
+$("overspend").onclick = () => run("/api/overspend", () => {
+  $("fast-forward").disabled = false;
+});
+$("fast-forward").onclick = () => {
+  addEvent({ kind: "note", title: "Fast-forwarding", body: "Moving the deadline to a few seconds from now and waiting for it to pass." });
+  run("/api/fast-forward", () => { $("status").textContent = "expired"; });
+};
+$("reset").onclick = async () => { await call("/api/reset"); location.reload(); };
+
+drawCash();
+
+const tick = () => ($("clock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+tick();
+setInterval(tick, 20000);
+
+call("/api/info", "GET").then(({ task, shows, agent }) => {
+  limit = task.limit;
+  $("agent").textContent = "agent: " + agent;
+  $("limit").textContent = usd(limit);
+  $("available").textContent = usd(limit);
+  for (const show of shows) {
+    const li = document.createElement("li");
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = TILE;
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", `${show.artist} tile`);
+    tile.append(canvas);
+    const text = document.createElement("div");
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = `${show.artist}, ${show.venue}`;
+    const small = document.createElement("small");
+    small.textContent = `${show.date}. ${usd(show.pricePerTicket)} each. ${show.note}`;
+    text.append(name, small);
+    li.append(tile, text);
+    $("wish").append(li);
+    paintTile(canvas, show.id);
+  }
+});
+</script>
+</body>
+</html>
