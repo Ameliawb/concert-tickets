@@ -82,6 +82,31 @@ production the customer approves in their own browser.
 Prices are all-in per ticket as listed on December 15, 2026, and resale prices
 change daily.
 
+## How it came together
+
+I built this in three steps, on purpose.
+
+**A terminal sketch.** The first version was a short Python script that printed
+each attempt and its result. It was enough to check the idea and read the docs
+closely. I then rebuilt it as a JavaScript web app, because that is where I work
+and where most of Basis Theory's developers are.
+
+**A web app with no AI.** The agent was a plain script that worked down the wish
+list in order. That let me get the Basis Theory side right against the real API:
+the allowance, the approval, the refusals. Every rule in the demo already held
+at this point.
+
+**Then, with Claude.** I replaced the script with Claude and gave it three
+tools: list the wish list, check tickets, request payment. The payments code did
+not change at all. Claude is never told the limit, so it learns a purchase costs
+too much the same way the script did, by being refused.
+
+The takeaway: the allowance is what keeps the spending safe, not the agent. You
+can swap in a smarter agent, or a worse one, and the limit still holds.
+
+Both agents are still in the code. Run it without an Anthropic key and you get
+the script.
+
 ## How I built this
 
 I used Claude as my coding agent. I chose the story, the stack and the design,
