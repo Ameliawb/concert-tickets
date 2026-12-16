@@ -42,25 +42,7 @@ Without an Anthropic key, the agent follows a fixed script in the same order.
 Claude asks, the server calls, Basis Theory decides. Claude never talks to
 Basis Theory and never holds a key or a card.
 
-```mermaid
-sequenceDiagram
-    participant You
-    participant Server as This app's server
-    participant Claude
-    participant BT as Basis Theory
-    You->>Server: Grant the allowance
-    Server->>BT: Store test card, register it, create $300 allowance, approve
-    You->>Server: Send your agent
-    Server->>Claude: The task and three tools
-    Claude->>Server: request_payment(meshuggah, 2 tickets)
-    Server->>BT: One-time card for $320 at SeatGeek?
-    BT-->>Server: Refused, ALLOWANCE_AMOUNT_EXCEEDED
-    Server-->>Claude: refused
-    Claude->>Server: request_payment(deftones, 2 tickets)
-    Server->>BT: One-time card for $244 at NightOut?
-    BT-->>Server: Approved, one-time card
-    Server-->>Claude: approved
-```
+![Who talks to whom: you, the app's server, Claude and Basis Theory. A $320 request is refused and a $244 request is approved.](docs/how-it-works.png)
 
 **"Grant the allowance" makes four calls to Basis Theory:**
 
